@@ -23,6 +23,8 @@ class BaseMap(BaseRunnable, ABC):
 
     # define string in json and config
     SEED = "seed"
+    MAP_SEED = "map_seed"
+
     LANE_WIDTH = "lane_width"
     LANE_WIDTH_RAND_RANGE = "lane_width_rand_range"
     LANE_NUM = "lane_num"

@@ -1,3 +1,5 @@
+import numpy as np
+
 from metadrive.component.lane.abs_lane import AbstractLane
 from metadrive.component.pgblock.curve import Curve
 from metadrive.component.pgblock.ramp import InRampOnStraight, OutRampOnStraight
@@ -6,7 +8,6 @@ from metadrive.component.road_network import Road
 from metadrive.component.static_object.traffic_object import TrafficCone, TrafficWarning, TrafficBarrier
 from metadrive.engine.engine_utils import get_engine
 from metadrive.manager.base_manager import BaseManager
-
 
 class TrafficObjectManager(BaseManager):
     """
@@ -29,6 +30,15 @@ class TrafficObjectManager(BaseManager):
         super(TrafficObjectManager, self).__init__()
         self.accident_prob = 0.
         self.accident_lanes = []
+        self._reset_object_rng()
+
+    def seed(self, random_seed):
+        super(TrafficObjectManager, self).seed(random_seed)
+        self._reset_object_rng()
+
+    def _reset_object_rng(self):
+        object_seed = self.global_config.get("object_manager_seed", self.random_seed)
+        self._object_rng = np.random.RandomState(object_seed)
 
     def before_reset(self):
         """
@@ -58,11 +68,11 @@ class TrafficObjectManager(BaseManager):
             road_1 = Road(block.pre_block_socket.positive_road.end_node, block.road_node(0, 0))
             road_2 = Road(block.road_node(0, 0), block.road_node(0, 1)) if not isinstance(block, Straight) else None
 
-            if self.np_random.rand() > self.PROHIBIT_SCENE_PROB:
-                accident_road = self.np_random.choice([road_1, road_2]) if not isinstance(block, Curve) else road_2
+            if self._object_rng.rand() > self.PROHIBIT_SCENE_PROB:
+                accident_road = self._object_rng.choice([road_1, road_2]) if not isinstance(block, Curve) else road_2
                 accident_road = road_1 if accident_road is None else accident_road
                 is_ramp = isinstance(block, InRampOnStraight) or isinstance(block, OutRampOnStraight)
-                on_left = True if self.np_random.rand() > 0.5 or (accident_road is road_2 and is_ramp) else False
+                on_left = True if self._object_rng.rand() > 0.5 or (accident_road is road_2 and is_ramp) else False
                 accident_lane_idx = 0 if on_left else -1
                 lane = accident_road.get_lanes(engine.current_map.road_network)[accident_lane_idx]
                 longitude = lane.length - self.ACCIDENT_AREA_LEN - 5
@@ -73,19 +83,19 @@ class TrafficObjectManager(BaseManager):
                 self.accident_lanes.append(accident_road.get_lanes(engine.current_map.road_network)[accident_lane_idx])
                 self.prohibit_scene(lane, longitude, lateral_len, on_left)
             else:
-                accident_road = self.np_random.choice([road_1, road_2])
+                accident_road = self._object_rng.choice([road_1, road_2])
                 accident_road = road_1 if accident_road is None else accident_road
                 is_ramp = isinstance(block, InRampOnStraight) or isinstance(block, OutRampOnStraight)
-                on_left = True if self.np_random.rand() > 0.5 or (accident_road is road_2 and is_ramp) else False
+                on_left = True if self._object_rng.rand() > 0.5 or (accident_road is road_2 and is_ramp) else False
                 lanes = accident_road.get_lanes(engine.current_map.road_network)
                 if len(lanes) - 1 == 0:
                     accident_lane_idx = -1
                 else:
-                    accident_lane_idx = self.np_random.randint(0, len(lanes) - 1) if on_left else -1
+                    accident_lane_idx = self._object_rng.randint(0, len(lanes) - 1) if on_left else -1
                 lane = lanes[accident_lane_idx]
                 self.accident_lanes.append(accident_road.get_lanes(engine.current_map.road_network)[accident_lane_idx])
-                longitude = self.np_random.rand() * lane.length / 2 + lane.length / 2
-                if self.np_random.rand() > 0.5:
+                longitude = self._object_rng.rand() * lane.length / 2 + lane.length / 2
+                if self._object_rng.rand() > 0.5:
                     self.break_down_scene(lane, longitude)
                 else:
                     self.barrier_scene(lane, longitude)

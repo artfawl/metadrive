@@ -63,6 +63,7 @@ class PGMap(BaseMap):
         self.road_network.after_init()
 
     def _big_generate(self, parent_node_path: NodePath, physics_world: PhysicsWorld):
+        map_seed = self._config.get(BaseMap.MAP_SEED, self.engine.global_random_seed)
         big_map = BIG(
             self._config.get(self.LANE_NUM, 2),
             self._config.get(self.LANE_WIDTH, 3.5),
@@ -71,7 +72,7 @@ class PGMap(BaseMap):
             physics_world,
             # self._config["block_type_version"],
             exit_length=self._config.get("exit_length", 50),
-            random_seed=self.engine.global_random_seed,
+            random_seed=map_seed,
             block_dist_config=self.engine.global_config.get("block_dist_config", PGBlockDistConfig)
         )
         big_map.generate(self._config[self.GENERATE_TYPE], self._config[self.GENERATE_CONFIG])

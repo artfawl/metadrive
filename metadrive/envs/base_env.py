@@ -290,7 +290,7 @@ class BaseEnv(gym.Env):
             config = {}
         self.logger = get_logger()
         set_log_level(config.get("log_level", logging.DEBUG if config.get("debug", False) else logging.INFO))
-        merged_config = self.default_config().update(config, False, ["agent_configs", "sensors"])
+        merged_config = self.default_config().update(config, True, ["agent_configs", "sensors"])
         global_config = self._post_process_config(merged_config)
 
         self.config = global_config
